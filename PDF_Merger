@@ -1,12 +1,16 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 import os
+from pathlib import Path
 import threading
 from docx2pdf import convert as docx2pdf_convert
 from pdf2docx import Converter as PDF2DocxConverter
-from pypdf import PdfReader, PdfWriter
+import PyPDF2
+from tkinterdnd2 import DND_FILES, TkinterDnD
+import tempfile
 
 
+# ---- Theme constants ----
 BG_MAIN = "#eaf2fb"        # very light blue background
 BG_PANEL = "#dbe9f8"       # panel background
 BLUE_DARK = "#0d47a1"      # dark blue accent
@@ -45,28 +49,28 @@ class PDFToolkit:
 
         style.configure("TFrame", background=BG_MAIN)
         style.configure("TLabelframe", background=BG_PANEL, bordercolor="black",
-                        relief="groove")
+                         relief="groove")
         style.configure("TLabelframe.Label", background=BG_PANEL, foreground=BLUE_DARK,
-                        font=FONT_LABELFRAME)
+                         font=FONT_LABELFRAME)
         style.configure("TLabel", background=BG_MAIN, foreground=FG_TEXT, font=FONT_NORMAL)
         style.configure("Title.TLabel", background=BG_MAIN, foreground=BLUE_DARK, font=FONT_TITLE)
         style.configure("Status.TLabel", background=BG_PANEL, foreground=FG_TEXT, font=FONT_NORMAL)
 
-        style.configure("TButton", font=FONT_BUTTON, foreground=WHITE, background="tomato",
-                        padding=8, borderwidth=0)
+        style.configure("TButton", font=FONT_BUTTON, foreground=WHITE, background= "tomato",
+                         padding=8, borderwidth=0)
         style.map("TButton",
                   background=[('active', BLUE_DARK), ('pressed', BLUE_DARK)],
                   foreground=[('disabled', '#cccccc')])
 
         style.configure("TCombobox", font=FONT_NORMAL, fieldbackground=BLUE_LIGHT,
-                        background=BLUE_LIGHT, foreground=FG_TEXT)
+                         background=BLUE_LIGHT, foreground=FG_TEXT)
 
         style.configure("Horizontal.TProgressbar", troughcolor=BLUE_LIGHT,
-                        background=BLUE_MED, bordercolor=BLUE_MED, lightcolor=BLUE_MED,
-                        darkcolor=BLUE_MED)
+                         background=BLUE_MED, bordercolor=BLUE_MED, lightcolor=BLUE_MED,
+                         darkcolor=BLUE_MED)
 
         style.configure("TScrollbar", background=BLUE_MED, troughcolor=BLUE_LIGHT,
-                        bordercolor=BLUE_MED, arrowcolor=WHITE)
+                         bordercolor=BLUE_MED, arrowcolor=WHITE)
 
     def setup_ui(self):
         # Main container
@@ -89,7 +93,7 @@ class PDFToolkit:
             list_frame, selectmode=tk.MULTIPLE,
             height=6, width=90,
             font=FONT_LIST,
-            bg="white", fg=FG_TEXT,
+            bg= "white", fg=FG_TEXT,
             selectbackground=BLUE_MED, selectforeground=WHITE,
             highlightthickness=1, highlightbackground=BLUE_MED,
             relief="flat"
@@ -130,7 +134,7 @@ class PDFToolkit:
         self.status_frame.grid(row=3, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=15)
 
         self.progress = ttk.Progressbar(self.status_frame, mode='indeterminate',
-                                        style="Horizontal.TProgressbar")
+                                         style="Horizontal.TProgressbar")
         self.progress.grid(row=0, column=0, sticky=(tk.W, tk.E), padx=8, pady=8)
 
         self.status_label = ttk.Label(self.status_frame, text="Ready", style="Status.TLabel")
@@ -207,12 +211,12 @@ class PDFToolkit:
         try:
             self.update_status("Merging PDFs...", True)
 
-            writer = PdfWriter()
+            merger = PyPDF2.PdfMerger()
             for pdf in self.selected_pdfs:
-                writer.append(pdf)
+                merger.append(pdf)
 
-            with open(output_path, 'wb') as output_file:
-                writer.write(output_file)
+            merger.write(output_path)
+            merger.close()
 
             self.update_status("Merge completed successfully!")
             messagebox.showinfo("Success", f"PDFs merged successfully!\nSaved to: {output_path}")
@@ -243,8 +247,8 @@ class PDFToolkit:
         ttk.Label(dialog, text="Enter page ranges (e.g., 1-3,5,7-10):", style="TLabel").pack(pady=8)
 
         range_entry = tk.Entry(dialog, width=50, font=FONT_NORMAL,
-                               bg=BLUE_LIGHT, fg=FG_TEXT, relief="flat",
-                               highlightthickness=1, highlightbackground=BLUE_MED)
+                                bg=BLUE_LIGHT, fg=FG_TEXT, relief="flat",
+                                highlightthickness=1, highlightbackground=BLUE_MED)
         range_entry.pack(pady=8)
 
         def process_split():
@@ -314,8 +318,8 @@ class PDFToolkit:
             pages_0based = [p - 1 for p in pages]
 
             with open(pdf_path, 'rb') as file:
-                reader = PdfReader(file)
-                writer = PdfWriter()
+                reader = PyPDF2.PdfReader(file)
+                writer = PyPDF2.PdfWriter()
 
                 for page_num in pages_0based:
                     if page_num < len(reader.pages):
